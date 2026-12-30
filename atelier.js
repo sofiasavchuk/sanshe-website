@@ -14,7 +14,7 @@ if(languageLink&&!document.querySelector('.catalogGrid')){
  const other=languageLink.getAttribute('href')
  function matchSection(){
   const sections=[...document.querySelectorAll('main section[id]')]
-  const active=sections.filter(section=>section.getBoundingClientRect().top<=innerHeight*.35).pop()
+  const active=sections.filter(section=>section.getClientRects().length&&section.getBoundingClientRect().top<=innerHeight*.35).pop()
   languageLink.href=other+(active && active.id!=='start'?'#'+active.id:'')
  }
  matchSection()

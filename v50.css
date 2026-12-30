@@ -330,3 +330,15 @@ html body:is(.scrolled,:not(:has(.film-background video))) header{box-shadow:0 0
  html body #vouchery#vouchery[data-voucher="full"]>div:nth-child(1){padding-top:clamp(16px,2vw,36px)}
  html body #vouchery#vouchery[data-voucher="full"]>div p{margin-inline:auto}
 }
+
+/* Телефон: без разделов «Jesteśmy z Wami» и «Mówią o nas», ссылки на них тоже скрыты.
+   Порядок на телефоне: первый экран с видео, Cennik, Vouchery, FAQ, Kontakt. */
+@media(max-width:768px){
+ html body #salon#salon,html body #media#media{display:none}
+ html body :is(.bar,dialog nav) a:is([href="#salon"],[href="#media"]){display:none!important}
+}
+/* Телефон: «Rezerwacja» всегда в шапке рядом с языком, нижняя строка записи отключена */
+@media(max-width:768px){
+ html body.reserve-on header a.pill[data-reserve]{display:inline-flex!important}
+ html body .reserve-bar{display:none!important}
+}
