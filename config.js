@@ -1,6 +1,6 @@
 window.sansheConfig = Object.freeze({
   bookingForm: 'https://sanshe.altegio.me/',
-  bookingEnabled: false,
+  bookingEnabled: true,
   nailArtEnabled: false,
   ga4: '',
   analyticsHost: ''

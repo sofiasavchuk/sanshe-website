@@ -28,7 +28,8 @@
 - **Сайт работает на Hostinger Premium**, адрес https://sanshebeauty.pl/. Папка публикации: `domains/sanshebeauty.pl/public_html/`. Автоматической синхронизации с репозиторием нет: изменённые файлы загружаются вручную после согласования.
 - **Репозиторий остаётся источником исходного кода.** В `public_html` не загружаются `README.md`, `CNAME`, `.git`, `.gitignore`, `.nojekyll` и архивы.
 - **Индексация выключена.** На всех страницах стоит `<meta name="robots" content="noindex,nofollow">`. Снимается только по решению владелицы.
-- **Онлайн-запись выключена.** В `config.js` стоит `bookingEnabled: false`, кнопки «Rezerwacja» открывают звонок. Адрес формы Altegio записан в `bookingForm`.
+- **Онлайн-запись включена с 30.12.2026.** В `config.js` стоит `bookingEnabled: true`, кнопки «Rezerwacja» открывают форму Altegio из `bookingForm` (`https://sanshe.altegio.me/`). Чтобы вернуть звонок, поставить `false`.
+- **Короткий адрес для Instagram:** `sanshebeauty.pl/rezerwacja` — страница `rezerwacja/index.html`, которая сразу переводит на форму Altegio.
 - **Аналитика выключена.** Поле `ga4` в `config.js` пустое.
 - **Юридические страницы** (`regulamin.html`, `prywatnosc.html`, `terms.html`, `privacy.html` и их PDF) помечены как проекты: в шапке каждой написано, что документ не действует. Пометку снимает только владелица после проверки юристом.
 - **Телефон (ширина до 768 px):** разделы «Jesteśmy z Wami» и «Mówią o nas» скрыты, кнопка «Rezerwacja» всегда в шапке, нижней строки записи нет. Порядок: первый экран с видео, Cennik, Vouchery, FAQ, Kontakt.
