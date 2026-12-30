@@ -1,5 +1,5 @@
 window.sansheConfig = Object.freeze({
-  bookingForm: 'https://n1494900.alteg.io/',
+  bookingForm: 'https://sanshebeauty.pl',
   bookingEnabled: false,
   nailArtEnabled: false,
   ga4: '',
