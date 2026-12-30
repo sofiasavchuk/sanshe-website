@@ -1,0 +1,79 @@
+;(() => {
+ const en=document.documentElement.lang==='en'
+ const {ga4:id,analyticsHost}=window.sansheConfig || {}
+ const active=!!analyticsHost && location.hostname===analyticsHost && /^G-[A-Z0-9]+$/.test(id)
+ const policy=en?'privacy.html#cookies':'prywatnosc.html#cookies'
+ const key='sanshe.choice.v1'
+ const keep=180*86400
+ function choice(){
+   if(!active)return null
+   try{
+    const v=JSON.parse(localStorage.getItem(key))
+    return v && v.until>Date.now() && typeof v.yes==='boolean' ? v.yes : null
+   }catch{return null}
+ }
+ const panel=document.createElement('aside')
+ panel.className='cookieChoice'
+ panel.hidden=true
+ panel.setAttribute('aria-label',en?'Cookie settings':'Ustawienia cookies')
+ const title=en?'Cookie settings':'Ustawienia cookies'
+ const info=en?'With your permission, we use Google Analytics to measure page views and clicks on booking, phone and directions links. You can change your choice at any time.':'Za Twoją zgodą użyjemy Google Analytics do pomiaru odsłon i kliknięć w rezerwację, telefon oraz trasę do salonu. W każdej chwili możesz zmienić decyzję.'
+ const off=en?'Optional cookies are off. This site does not currently run analytics or advertising tags.':'Opcjonalne cookies są wyłączone. Strona nie uruchamia obecnie narzędzi analitycznych ani reklamowych.'
+ panel.innerHTML='<strong>'+title+'</strong><p>'+(active?info:off)+'</p><a href="'+policy+'">'+(en?'Privacy policy':'Polityka prywatności')+'</a><div></div>'
+ const root=document.createElement('div')
+ document.body.append(root)
+ const shadow=root.attachShadow({mode:'open'})
+ shadow.innerHTML='<style>aside{background:#D8D2CB;border:1px solid #000;color:#000;padding:24px;box-sizing:border-box;font:15px/1.5 Inter,Arial,sans-serif;position:fixed;inset:auto 12px 12px auto;width:min(440px,100% - 24px);z-index:10000;max-height:85svh;overflow:auto}strong{font:400 14px/1.3 Nevolasty,sans-serif;text-transform:uppercase;letter-spacing:.075em}p{margin:10px 0}a{color:inherit}div{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:14px}button{font:400 14px/1 Nevolasty,sans-serif;text-transform:uppercase;letter-spacing:.075em;color:inherit;min-height:44px;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;text-decoration-color:transparent;transition:text-decoration-color .25s ease-out}button:hover,button:focus-visible{text-decoration-color:currentColor}</style>'
+ shadow.append(panel)
+ let activated=false,opener
+ function tag(){window.dataLayer.push(arguments)}
+ function start(){
+  if(!active||activated)return
+  activated=true
+  window['ga-disable-'+id]=false
+  window.dataLayer=window.dataLayer||[]
+  tag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'})
+  tag('js',new Date())
+  tag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,cookie_domain:'none',cookie_expires:keep,cookie_update:false,page_location:location.origin+location.pathname,page_referrer:'',send_page_view:true})
+  const src=document.createElement('script')
+  src.async=true;src.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.append(src)
+ }
+ function choose(yes){
+  panel.hidden=true;opener?.focus()
+  if(!active)return
+  try{localStorage.setItem(key,JSON.stringify({yes,until:Date.now()+keep*1000}))}catch{}
+  if(yes){start();return}
+  window['ga-disable-'+id]=true
+  for(const name of ['_ga','_ga_'+id.slice(2)])document.cookie=name+'=; Max-Age=0; Path=/; SameSite=Lax'
+  if(activated)location.reload()
+ }
+ function action(label,yes){
+  const b=document.createElement('button');b.textContent=label;b.onclick=()=>choose(yes);panel.querySelector('div').append(b)
+ }
+ if(active){
+  action(en?'Decline analytics':'Odrzuć analitykę',false)
+  action(en?'Allow analytics':'Zezwól na analitykę',true)
+  if(choice()===true)start()
+  else if(choice()===null)panel.hidden=false
+  window.addEventListener('storage',e=>{if(e.key===key)location.reload()})
+ }else action(en?'Close':'Zamknij',false)
+ function show(e){
+  opener=e.currentTarget
+  panel.hidden=false;panel.querySelector('button').focus()
+ }
+ const area=document.getElementById('cookies')
+ if(area){
+  const b=document.createElement('button');b.textContent=title
+  b.style.cssText='font:inherit;min-height:44px;padding:0;border:0;background:none;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:5px'
+  b.onclick=show;area.append(b)
+ }
+ panel.querySelector('a').onclick=()=>panel.hidden=true
+ panel.onkeydown=e=>{if(e.key==='Escape'){panel.hidden=true;opener?.focus()}}
+ document.addEventListener('click',e=>{
+  if(!activated||choice()===false)return
+  const a=e.target.closest('a')
+  if(!a)return
+  let ev=a.protocol==='tel:'?'phone_click':a.hasAttribute('data-reserve')?'booking_open':a.pathname.startsWith('/maps/dir')?'directions_click':/\/(prices|cennik)\.html$/.test(a.pathname)?'prices_open':null
+  if(ev)tag('event',ev,{language:en?'en':'pl'})
+ },true)
+})()
