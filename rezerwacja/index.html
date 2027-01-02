@@ -3,9 +3,32 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rezerwacja — SANSHÉ</title>
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="refresh" content="0; url=https://sanshe.altegio.me/">
+<noscript><meta http-equiv="refresh" content="0; url=https://sanshe.altegio.me/"></noscript>
 <link rel="canonical" href="https://sanshe.altegio.me/">
-<script>location.replace('https://sanshe.altegio.me/')</script>
+<script>
+function traffic(){
+  const input=new URLSearchParams(location.search), labels=new URLSearchParams()
+  for(const key of ['utm_source','utm_medium','utm_campaign','utm_content']){
+   const v=input.get(key)
+   if(v && /^[a-z][a-z0-9._-]{0,62}$/i.test(v) && !/\d{7}/.test(v))labels.set(key,v)
+  }
+  let ref=''
+  try{
+   const u=new URL(document.referrer)
+   if(/^https?:$/.test(u.protocol)&&u.origin!==location.origin)ref=u.origin+'/'
+  }catch{}
+  return {labels,ref}
+ }
+const dest=new URL('https://sanshe.altegio.me/')
+const {labels,ref}=traffic()
+if(!labels.has('utm_source')&&ref){
+ const host=new URL(ref).hostname
+ if(/(^|\.)google\.(com|pl)$/.test(host)){labels.set('utm_source','google');labels.set('utm_medium','organic')}
+ else if(/(^|\.)(instagram|facebook)\.com$/.test(host)){labels.set('utm_source',host.split('.').slice(-2)[0]);labels.set('utm_medium','social')}
+}
+dest.search=labels.toString()
+location.replace(dest.href)
+</script>
 <style>html{background:#D8D2CB;color:#000;font:16px/1.6 Arial,sans-serif}body{margin:0;min-height:100svh;display:grid;place-items:center;text-align:center}a{color:inherit}</style>
 </head><body>
 <p><a href="https://sanshe.altegio.me/">Rezerwacja online SANSHÉ</a></p>

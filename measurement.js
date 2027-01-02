@@ -27,6 +27,19 @@
  shadow.append(panel)
  let activated=false,opener
  function tag(){window.dataLayer.push(arguments)}
+ function traffic(){
+  const input=new URLSearchParams(location.search), labels=new URLSearchParams()
+  for(const key of ['utm_source','utm_medium','utm_campaign','utm_content']){
+   const v=input.get(key)
+   if(v && /^[a-z][a-z0-9._-]{0,62}$/i.test(v) && !/\d{7}/.test(v))labels.set(key,v)
+  }
+  let ref=''
+  try{
+   const u=new URL(document.referrer)
+   if(/^https?:$/.test(u.protocol)&&u.origin!==location.origin)ref=u.origin+'/'
+  }catch{}
+  return {labels,ref}
+ }
  function start(){
   if(!active||activated)return
   activated=true
@@ -34,7 +47,31 @@
   window.dataLayer=window.dataLayer||[]
   tag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'})
   tag('js',new Date())
-  tag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,cookie_domain:'none',cookie_expires:keep,cookie_update:false,page_location:location.origin+location.pathname,page_referrer:'',send_page_view:true})
+  const {labels,ref}=traffic()
+  const clean=location.origin+location.pathname+(labels.size?'?'+labels:'')
+  const sessionKey='sanshe.source.v1'
+  let params=labels
+  try{
+   if(!labels.has('utm_source')&&ref){
+    const h=new URL(ref).hostname
+    if(/(^|\.)google\.(com|pl)$/.test(h))params=new URLSearchParams('utm_source=google&utm_medium=organic')
+    else if(/(^|\.)(instagram|facebook)\.com$/.test(h))params=new URLSearchParams({utm_source:h.split('.').slice(-2)[0],utm_medium:'social'})
+    else sessionStorage.removeItem(sessionKey)
+   }
+   if(params.has('utm_source'))sessionStorage.setItem(sessionKey,JSON.stringify([Date.now(),params.toString()]))
+   else if(!ref){
+    const [ts,query]=JSON.parse(sessionStorage.getItem(sessionKey)||'[]')
+    if(Date.now()-ts<1800000)params=new URLSearchParams(query)
+   }
+  }catch{}
+  document.addEventListener('click',e=>{
+   const a=e.target.closest('a[data-reserve]')
+   if(!a||choice()===false||a.hostname!=='sanshe.altegio.me')return
+   const dest=new URL(a.href)
+   for(const [k,v] of params)if(/^utm_(source|medium|campaign|content)$/.test(k)&&/^[a-z][a-z0-9._-]{0,62}$/i.test(v)&&!/\d{7}/.test(v))dest.searchParams.set(k,v)
+   a.href=dest.href
+  },true)
+  tag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,cookie_domain:'none',cookie_expires:keep,cookie_update:false,page_location:clean,page_referrer:ref,send_page_view:true})
   const src=document.createElement('script')
   src.async=true;src.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.append(src)
  }
@@ -45,6 +82,7 @@
   if(yes){start();return}
   window['ga-disable-'+id]=true
   for(const name of ['_ga','_ga_'+id.slice(2)])document.cookie=name+'=; Max-Age=0; Path=/; SameSite=Lax'
+  try{sessionStorage.removeItem('sanshe.source.v1')}catch{}
   if(activated)location.reload()
  }
  function action(label,yes){
