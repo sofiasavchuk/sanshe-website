@@ -24,7 +24,7 @@
  panel.hidden=true
  panel.setAttribute('aria-label',en?'Cookie settings':'Ustawienia cookies')
  const title=en?'Cookie settings':'Ustawienia cookies'
- const info=en?('With your permission, we use Google Analytics to measure page views and clicks on booking, phone and directions links.'+(adsOn?' Separately, you can allow Google Ads, so we can see which ads lead to bookings.':'')+' You can change your choice at any time.'):('Za Twoją zgodą użyjemy Google Analytics do pomiaru odsłon i kliknięć w rezerwację, telefon oraz trasę do salonu.'+(adsOn?' Osobno możesz zgodzić się na Google Ads: sprawdzamy wtedy, które reklamy prowadzą do rezerwacji.':'')+' W każdej chwili możesz zmienić decyzję.')
+ const info=en?(adsOn?'Google Analytics and Google Ads show us which ads really lead to bookings. Help us grow.':'Google Analytics shows us how visitors use this site. Help us grow.'):(adsOn?'Google Analytics i Google Ads pokazują nam, które reklamy naprawdę prowadzą do rezerwacji. Pomóż nam się rozwijać.':'Google Analytics pokazuje nam, jak goście korzystają ze strony. Pomóż nam się rozwijać.')
  const off=en?'Optional cookies are off. This site does not currently run analytics or advertising tags.':'Opcjonalne cookies są wyłączone. Strona nie uruchamia obecnie narzędzi analitycznych ani reklamowych.'
  panel.innerHTML='<strong>'+title+'</strong><p>'+(active?info:off)+'</p><a href="'+policy+'">'+(en?'Privacy policy':'Polityka prywatności')+'</a><div></div>'
  const root=document.createElement('div')
@@ -109,9 +109,9 @@
  }
  if(active){
   if(adsOn){
-   action(en?'Decline':'Odrzuć',false,false)
-   action(en?'Analytics only':'Tylko analityka',true,false)
    action(en?'Analytics and ads':'Analityka i reklama',true,true)
+   action(en?'Analytics only':'Tylko analityka',true,false)
+   action(en?'Decline':'Odrzuć',false,false)
   }else{
    action(en?'Decline analytics':'Odrzuć analitykę',false,false)
    action(en?'Allow analytics':'Zezwól na analitykę',true,false)
