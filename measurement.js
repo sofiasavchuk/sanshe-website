@@ -1,23 +1,30 @@
 ;(() => {
  const en=document.documentElement.lang==='en'
- const {ga4:id,analyticsHost}=window.sansheConfig || {}
+ const {ga4:id,analyticsHost,ads:adsId,adsBooking}=window.sansheConfig || {}
  const active=!!analyticsHost && location.hostname===analyticsHost && /^G-[A-Z0-9]+$/.test(id)
+ const adsOn=/^AW-\d+$/.test(adsId||'') && /^[\w-]+$/.test(adsBooking||'')
  const policy=en?'privacy.html#cookies':'prywatnosc.html#cookies'
- const key='sanshe.choice.v1'
+ const key='sanshe.choice.v2'
  const keep=180*86400
- function choice(){
+ function saved(){
    if(!active)return null
    try{
     const v=JSON.parse(localStorage.getItem(key))
-    return v && v.until>Date.now() && typeof v.yes==='boolean' ? v.yes : null
+    return v && v.until>Date.now() && typeof v.yes==='boolean' ? v : null
    }catch{return null}
  }
+ function choice(){const v=saved();return v?v.yes:null}
+ function adsOk(){const v=saved();return adsOn && !!v && v.yes && v.ads===true}
+ function drop(names){
+  for(const name of names)for(const where of ['','; Domain='+location.hostname,'; Domain=.'+location.hostname])document.cookie=name+'=; Max-Age=0; Path=/'+where+'; SameSite=Lax'
+ }
+ try{localStorage.removeItem('sanshe.choice.v1')}catch{}
  const panel=document.createElement('aside')
  panel.className='cookieChoice'
  panel.hidden=true
  panel.setAttribute('aria-label',en?'Cookie settings':'Ustawienia cookies')
  const title=en?'Cookie settings':'Ustawienia cookies'
- const info=en?'With your permission, we use Google Analytics to measure page views and clicks on booking, phone and directions links. You can change your choice at any time.':'Za Twoją zgodą użyjemy Google Analytics do pomiaru odsłon i kliknięć w rezerwację, telefon oraz trasę do salonu. W każdej chwili możesz zmienić decyzję.'
+ const info=en?('With your permission, we use Google Analytics to measure page views and clicks on booking, phone and directions links.'+(adsOn?' Separately, you can allow Google Ads, so we can see which ads lead to bookings.':'')+' You can change your choice at any time.'):('Za Twoją zgodą użyjemy Google Analytics do pomiaru odsłon i kliknięć w rezerwację, telefon oraz trasę do salonu.'+(adsOn?' Osobno możesz zgodzić się na Google Ads: sprawdzamy wtedy, które reklamy prowadzą do rezerwacji.':'')+' W każdej chwili możesz zmienić decyzję.')
  const off=en?'Optional cookies are off. This site does not currently run analytics or advertising tags.':'Opcjonalne cookies są wyłączone. Strona nie uruchamia obecnie narzędzi analitycznych ani reklamowych.'
  panel.innerHTML='<strong>'+title+'</strong><p>'+(active?info:off)+'</p><a href="'+policy+'">'+(en?'Privacy policy':'Polityka prywatności')+'</a><div></div>'
  const root=document.createElement('div')
@@ -43,12 +50,18 @@
  function start(){
   if(!active||activated)return
   activated=true
+  const ads=adsOk(), adState=ads?'granted':'denied'
   window['ga-disable-'+id]=false
   window.dataLayer=window.dataLayer||[]
-  tag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'})
+  tag('consent','default',{analytics_storage:'granted',ad_storage:adState,ad_user_data:adState,ad_personalization:'denied'})
   tag('js',new Date())
   const {labels,ref}=traffic()
-  const clean=location.origin+location.pathname+(labels.size?'?'+labels:'')
+  const shown=new URLSearchParams(labels)
+  if(ads)for(const k of ['gclid','gbraid','wbraid']){
+   const v=new URLSearchParams(location.search).get(k)
+   if(v && /^[\w-]{10,300}$/.test(v))shown.set(k,v)
+  }
+  const clean=location.origin+location.pathname+(shown.size?'?'+shown:'')
   const sessionKey='sanshe.source.v1'
   let params=labels
   try{
@@ -72,25 +85,37 @@
    a.href=dest.href
   },true)
   tag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,cookie_domain:'none',cookie_expires:keep,cookie_update:false,page_location:clean,page_referrer:ref,send_page_view:true})
+  if(ads)tag('config',adsId,{allow_ad_personalization_signals:false})
   const src=document.createElement('script')
   src.async=true;src.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.append(src)
  }
- function choose(yes){
+ function choose(yes,ads){
   panel.hidden=true;opener?.focus()
   if(!active)return
-  try{localStorage.setItem(key,JSON.stringify({yes,until:Date.now()+keep*1000}))}catch{}
-  if(yes){start();return}
-  window['ga-disable-'+id]=true
-  for(const name of ['_ga','_ga_'+id.slice(2)])document.cookie=name+'=; Max-Age=0; Path=/; SameSite=Lax'
-  try{sessionStorage.removeItem('sanshe.source.v1')}catch{}
-  if(activated)location.reload()
+  ads=!!(yes&&ads&&adsOn)
+  const was=saved(), same=!!was && was.yes===yes && !!was.ads===ads
+  try{localStorage.setItem(key,JSON.stringify({yes,ads,until:Date.now()+keep*1000}))}catch{}
+  if(!ads)drop(['_gcl_au','_gcl_aw','_gcl_gb','_gcl_gs','_gcl_ag'])
+  if(!yes){
+   window['ga-disable-'+id]=true
+   drop(['_ga','_ga_'+id.slice(2)])
+   try{sessionStorage.removeItem('sanshe.source.v1')}catch{}
+  }
+  if(activated){if(!same)location.reload();return}
+  if(yes)start()
  }
- function action(label,yes){
-  const b=document.createElement('button');b.textContent=label;b.onclick=()=>choose(yes);panel.querySelector('div').append(b)
+ function action(label,yes,ads){
+  const b=document.createElement('button');b.textContent=label;b.onclick=()=>choose(yes,ads);panel.querySelector('div').append(b)
  }
  if(active){
-  action(en?'Decline analytics':'Odrzuć analitykę',false)
-  action(en?'Allow analytics':'Zezwól na analitykę',true)
+  if(adsOn){
+   action(en?'Decline':'Odrzuć',false,false)
+   action(en?'Analytics only':'Tylko analityka',true,false)
+   action(en?'Analytics and ads':'Analityka i reklama',true,true)
+  }else{
+   action(en?'Decline analytics':'Odrzuć analitykę',false,false)
+   action(en?'Allow analytics':'Zezwól na analitykę',true,false)
+  }
   if(choice()===true)start()
   else if(choice()===null)panel.hidden=false
   window.addEventListener('storage',e=>{if(e.key===key)location.reload()})
@@ -113,5 +138,6 @@
   if(!a)return
   let ev=a.protocol==='tel:'?'phone_click':a.hasAttribute('data-reserve')?'booking_open':a.pathname.startsWith('/maps/dir')?'directions_click':/\/(prices|cennik)\.html$/.test(a.pathname)?'prices_open':null
   if(ev)tag('event',ev,{language:en?'en':'pl'})
+  if(ev==='booking_open'&&adsOk())tag('event','conversion',{send_to:adsId+'/'+adsBooking,value:1,currency:'PLN'})
  },true)
 })()

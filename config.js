@@ -3,5 +3,7 @@ window.sansheConfig = Object.freeze({
   bookingEnabled: true,
   nailArtEnabled: false,
   ga4: 'G-LM4QR0YV88',
-  analyticsHost: 'sanshebeauty.pl'
+  analyticsHost: 'sanshebeauty.pl',
+  ads: 'AW-16747865812',
+  adsBooking: 'nKhBCPachdodENTNgLI-'
 })
